@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8th Grade Portrait Portal</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f4f5f7; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h1 { text-align: center; color: #1a1a1a; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .search-box { display: flex; gap: 10px; max-width: 500px; margin: 0 auto 40px auto; }
+        input { flex: 1; padding: 12px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; transition: border-color 0.2s; }
+        input:focus { border-color: #0066cc; }
+        button { background: #0066cc; color: white; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #0052a3; }
+        .error-message { color: #cc0000; text-align: center; margin-top: -20px; margin-bottom: 20px; display: none; font-weight: bold; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        .photo-card { background: #fff; border: 1px solid #eee; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.02); text-align: center; padding-bottom: 15px; }
+        .photo-card img { width: 100%; height: 280px; object-fit: cover; background: #eaeaea; }
+        .photo-name { font-size: 14px; font-weight: bold; color: #555; margin: 12px 0; padding: 0 10px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+        .request-btn { background: #28a745; font-size: 14px; padding: 8px 16px; }
+        .request-btn:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📸 8th Grade Portrait Portal</h1>
+    <p class="subtitle">Enter your family's unique Ad Code to view and access your customized student portraits.</p>
+
+    <div class="search-box">
+        <input type="text" id="codeInput" placeholder="Enter Ad Code (e.g., PORT81)" autocomplete="off">
+        <button onclick="lookupPhotos()">View Gallery</button>
+    </div>
+
+    <div id="errorMessage" class="error-message"></div>
+
+    <div class="gallery" id="photoGallery">
+        </div>
+</div>
+
+<script>
+    // CONNECTS FRONTEND TO YOUR LIVE RENDER BACKEND
+    const API_URL = 'https://portrait-backend-dpsj.onrender.com';
+
+    async function lookupPhotos() {
+        const codeInput = document.getElementById('codeInput').value.trim();
+        const gallery = document.getElementById('photoGallery');
+        const errorDiv = document.getElementById('errorMessage');
+        
+        // Reset view states
+        gallery.innerHTML = '';
+        errorDiv.style.display = 'none';
+
+        if (!codeInput) return;
+
+        try {
+            const response = await fetch(`${API_URL}/api/photos/${codeInput}`);
+            
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error || 'Invalid code.');
+            }
+
+            const data = await response.json();
+            
+            if (data.photos.length === 0) {
+                throw new Error('No matching portrait files found for this code.');
+            }
+
+            // Build individual gallery card items dynamically
+            data.photos.forEach(photo => {
+                const card = document.createElement('div');
+                card.className = 'photo-card';
+                card.innerHTML = `
+                    <img src="${photo.viewUrl}" alt="Student Portrait">
+                    <div class="photo-name">${photo.name}</div>
+                    <button class="request-btn" onclick="requestPrint('${data.studentCode}', '${photo.name}', '${photo.id}', this)">
+                        Request Full-Res File
+                    </button>
+                `;
+                gallery.appendChild(card);
+            });
+
+        } catch (err) {
+            errorDiv.innerText = err.message;
+            errorDiv.style.display = 'block';
+        }
+    }
+
+    async function requestPrint(adCode, photoName, photoId, buttonElement) {
+        const originalText = buttonElement.innerText;
+        buttonElement.innerText = 'Sending Request...';
+        buttonElement.style.opacity = '0.6';
+        buttonElement.disabled = true;
+
+        try {
+            const response = await fetch(`${API_URL}/api/request-photo`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ adCode, photoName, photoId })
+            });
+
+            if (response.ok) {
+                buttonElement.innerText = '✓ Requested!';
+                buttonElement.style.background = '#6c757d';
+            } else {
+                throw new Error();
+            }
+        } catch (err) {
+            alert('Could not submit print request. Please try again later.');
+            buttonElement.innerText = originalText;
+            buttonElement.style.opacity = '1';
+            buttonElement.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
