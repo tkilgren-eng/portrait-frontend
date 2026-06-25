@@ -9,7 +9,8 @@
         .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         h1 { text-align: center; color: #1a1a1a; margin-bottom: 5px; }
         .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
-        .search-box { display: flex; gap: 10px; max-width: 500px; margin: 0 auto 40px auto; }
+        .search-box { display: flex; flex-direction: column; gap: 12px; max-width: 500px; margin: 0 auto 40px auto; }
+        .input-row { display: flex; gap: 10px; }
         input { flex: 1; padding: 12px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; transition: border-color 0.2s; }
         input:focus { border-color: #0066cc; }
         button { background: #0066cc; color: white; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
@@ -27,17 +28,19 @@
 
 <div class="container">
     <h1>📸 8th Grade Portrait Portal</h1>
-    <p class="subtitle">Enter your family's unique Ad Code to view and access your customized student portraits.</p>
+    <p class="subtitle">Enter your family's unique Ad Code and email to view and access your customized student portraits.</p>
 
     <div class="search-box">
-        <input type="text" id="codeInput" placeholder="Enter Ad Code (e.g., PORT81)" autocomplete="off">
-        <button onclick="lookupPhotos()">View Gallery</button>
+        <input type="email" id="emailInput" placeholder="Enter parent email address (for file delivery)" autocomplete="off">
+        <div class="input-row">
+            <input type="text" id="codeInput" placeholder="Enter Ad Code (e.g., PORT81)" autocomplete="off">
+            <button onclick="lookupPhotos()">View Gallery</button>
+        </div>
     </div>
 
     <div id="errorMessage" class="error-message"></div>
 
-    <div class="gallery" id="photoGallery">
-        </div>
+    <div class="gallery" id="photoGallery"></div>
 </div>
 
 <script>
@@ -90,6 +93,15 @@
     }
 
     async function requestPrint(adCode, photoName, photoId, buttonElement) {
+        const emailInput = document.getElementById('emailInput').value.trim();
+        
+        // Block request if email is missing or blank
+        if (!emailInput) {
+            alert('Please enter your email address at the top of the portal before requesting files!');
+            document.getElementById('emailInput').focus();
+            return;
+        }
+
         const originalText = buttonElement.innerText;
         buttonElement.innerText = 'Sending Request...';
         buttonElement.style.opacity = '0.6';
@@ -99,12 +111,13 @@
             const response = await fetch(`${API_URL}/api/request-photo`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ adCode, photoName, photoId })
+                body: JSON.stringify({ adCode, photoName, photoId, email: emailInput })
             });
 
             if (response.ok) {
                 buttonElement.innerText = '✓ Requested!';
                 buttonElement.style.background = '#6c757d';
+                buttonElement.style.opacity = '1';
             } else {
                 throw new Error();
             }
